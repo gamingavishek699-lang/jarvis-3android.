@@ -1,0 +1,59 @@
+
+name: Build JARVIS Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Extract project ZIP
+        run: unzip -q JARVIS_3_Android_APK_Project.zip
+
+      - name: Install dependencies
+        working-directory: jarvis-apk
+        run: npm install
+
+      - name: Build web app
+        working-directory: jarvis-apk
+        run: npm run build
+
+      - name: Generate Android project
+        working-directory: jarvis-apk
+        run: npx cap add android
+
+      - name: Sync Android assets
+        working-directory: jarvis-apk
+        run: npx cap sync android
+
+      - name: Build APK
+        working-directory: jarvis-apk/android
+        run: ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-3.0-APK
+          path: jarvis-apk/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
